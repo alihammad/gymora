@@ -54,12 +54,16 @@ object SetFormat {
 /** Display labels for sets: plain numbers, or per-side numbers for unilateral sets. */
 object SetLabels {
 
-    /** Label of each set in order: "1", "2"… or "1L", "1R", "2L"… for unilateral sets. */
+    /**
+     * Label of each set in order: "1", "2"… or "1L", "1R", "2L"… for unilateral sets.
+     * Numbers come from position, so a gap left by a deleted set never shows.
+     */
     fun of(sets: List<ActiveSet>): List<String> {
         val perSide = mutableMapOf<Side, Int>()
+        var plain = 0
         return sets.map { set ->
             val sideIndex = set.side?.let { side -> (perSide[side] ?: 0).plus(1).also { perSide[side] = it } } ?: 0
-            label(set.setNumber, set.side, sideIndex)
+            label(if (set.side == null) ++plain else set.setNumber, set.side, sideIndex)
         }
     }
 

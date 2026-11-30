@@ -117,6 +117,26 @@ class ExerciseTrackingTest {
     }
 
     @Test
+    fun deletingAMiddleSetRenumbersTheRestAndTheNextSetFollowsOn() = runTest {
+        val sessionId = startWith(
+            CreateExerciseInput(name = "Tricep Extension"),
+            SetTemplateInput(8, 30.0, WeightUnit.KG, MeasurementType.WEIGHT_AND_REPS),
+        )
+        val exerciseId = sessions.getActiveWorkout(sessionId).exercises.single().workoutExerciseId
+        repeat(4) { sessions.addSet(exerciseId) }
+        val fourth = sessions.getActiveWorkout(sessionId).exercises.single().sets[3]
+
+        sessions.deleteSet(fourth.id)
+        assertEquals(listOf(1, 2, 3, 4), sessions.getActiveWorkout(sessionId).exercises.single().sets.map { it.setNumber })
+
+        sessions.addSet(exerciseId)
+        assertEquals(
+            listOf(1, 2, 3, 4, 5),
+            sessions.getActiveWorkout(sessionId).exercises.single().sets.map { it.setNumber },
+        )
+    }
+
+    @Test
     fun startUsesTheLibraryTypeEvenIfTheTemplateIsOlder() = runTest {
         val sessionId = startWith(
             CreateExerciseInput(name = "Row Erg", measurementType = MeasurementType.DISTANCE_AND_DURATION),

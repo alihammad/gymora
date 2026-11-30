@@ -306,7 +306,14 @@ class WorkoutSessionRepositoryImpl @Inject constructor(
         if (exercise?.isUnilateral == true) listOf(Side.LEFT, Side.RIGHT) else listOf(null)
 
     override suspend fun deleteSet(setId: Long) {
-        setDao.deleteById(setId)
+        val entity = setDao.getById(setId) ?: return
+        database.withTransaction {
+            setDao.deleteById(setId)
+            // Close the gap so the remaining sets stay numbered 1, 2, 3… and the next added set follows on.
+            setDao.getForExercise(entity.workoutExerciseId).forEachIndexed { index, set ->
+                if (set.setNumber != index + 1) setDao.update(set.copy(setNumber = index + 1))
+            }
+        }
     }
 
     override suspend fun addExerciseToSession(
